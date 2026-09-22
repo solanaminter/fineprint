@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #0c0a09;
+  color: #e7e5e4;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* subtle paper-grain backdrop for the "fine print" theme */
+.fp-grain {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+.fp-card {
+  background: linear-gradient(180deg, rgba(41, 37, 36, 0.9), rgba(28, 25, 23, 0.95));
+  border: 1px solid rgba(87, 83, 78, 0.5);
+  border-radius: 0.9rem;
+}
+
+.fp-input {
+  width: 100%;
+  background: #1c1917;
+  border: 1px solid #44403c;
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  color: #e7e5e4;
+  outline: none;
+}
+.fp-input:focus {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+}
+.fp-input::placeholder {
+  color: #78716c;
+}
+
+.fp-btn-primary {
+  background: #f59e0b;
+  color: #1c1917;
+  font-weight: 700;
+  border-radius: 0.6rem;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.9rem;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.fp-btn-primary:hover:not(:disabled) {
+  background: #fbbf24;
+}
+.fp-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.fp-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fp-btn-ghost {
+  border: 1px solid #44403c;
+  color: #d6d3d1;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.fp-btn-ghost:hover:not(:disabled) {
+  border-color: #78716c;
+  background: rgba(68, 64, 60, 0.4);
+}
+.fp-btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
