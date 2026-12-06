@@ -94,6 +94,14 @@ export const getAlerts = query({
   },
 });
 
+export const getRecentAlerts = query({
+  args: {},
+  returns: v.array(alertDoc),
+  handler: async (ctx) => {
+    return await ctx.db.query("alerts").order("desc").take(8);
+  },
+});
+
 export const getSetupStatus = query({
   args: {},
   returns: v.object({ inboxConfigured: v.boolean() }),
@@ -215,14 +223,20 @@ export const getLatestSnapshot = internalQuery({
   },
 });
 
-export const getActiveWatches = internalQuery({
-  args: {},
-  returns: v.array(watchDoc),
-  handler: async (ctx) => {
-    return await ctx.db
+export const getDueWatchIds = internalQuery({
+  args: { now: v.number() },
+  returns: v.array(v.id("watches")),
+  handler: async (ctx, { now }) => {
+    const active = ctx.db
       .query("watches")
-      .filter((q) => q.eq(q.field("status"), "active"))
-      .collect();
+      .withIndex("by_status", (q) => q.eq("status", "active"));
+    const due = [];
+    for await (const watch of active) {
+      if (!watch.lastCheckedAt || now - watch.lastCheckedAt >= watch.cadenceMs) {
+        due.push(watch._id);
+      }
+    }
+    return due;
   },
 });
 
@@ -249,22 +263,24 @@ export const setCheckState = internalMutation({
   },
 });
 
-export const addSnapshot = internalMutation({
+export const recordSnapshot = internalMutation({
   args: {
     watchId: v.id("watches"),
     markdownHash: v.string(),
     excerpt: v.string(),
-    note: v.optional(v.string()),
+    note: v.string(),
+    status: v.union(v.literal("ok"), v.literal("triggered")),
   },
-  returns: v.id("snapshots"),
-  handler: async (ctx, args) => {
-    return await ctx.db.insert("snapshots", {
-      watchId: args.watchId,
-      markdownHash: args.markdownHash,
-      excerpt: args.excerpt,
-      createdAt: Date.now(),
-      ...(args.note !== undefined ? { note: args.note } : {}),
+  returns: v.null(),
+  handler: async (ctx, { status, ...snapshot }) => {
+    const now = Date.now();
+    await ctx.db.insert("snapshots", { ...snapshot, createdAt: now });
+    await ctx.db.patch(snapshot.watchId, {
+      lastStatus: status,
+      lastCheckedAt: now,
+      lastError: undefined,
     });
+    return null;
   },
 });
 
