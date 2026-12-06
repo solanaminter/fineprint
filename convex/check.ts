@@ -305,20 +305,16 @@ export const checkWatch: RegisteredAction<
       return { ok: false, triggered: false, message: `Analysis failed: ${msg}` };
     }
 
-    await ctx.runMutation(internal.watches.addSnapshot, {
+    await ctx.runMutation(internal.watches.recordSnapshot, {
       watchId: args.watchId,
       markdownHash: hash,
       excerpt,
+      status: analysis.triggered ? "triggered" : "ok",
       note: latest
         ? analysis.triggered
           ? "Change detected — alert sent."
           : "Change detected — concern not triggered."
         : "Baseline snapshot.",
-    });
-
-    await ctx.runMutation(internal.watches.setCheckState, {
-      watchId: args.watchId,
-      status: analysis.triggered ? "triggered" : "ok",
     });
 
     if (analysis.triggered) {
@@ -394,16 +390,18 @@ export const checkDueWatches: RegisteredAction<
   args: {},
   returns: v.object({ dispatched: v.number() }),
   handler: async (ctx) => {
-    const watches = await ctx.runQuery(internal.watches.getActiveWatches, {});
-    const now = Date.now();
-    let n = 0;
-    for (const w of watches) {
-      if (!w.lastCheckedAt || now - w.lastCheckedAt >= w.cadenceMs) {
-        await ctx.scheduler.runAfter(0, api.check.checkWatch, { watchId: w._id });
-        n++;
-      }
+    const watchIds = await ctx.runQuery(internal.watches.getDueWatchIds, {
+      now: Date.now(),
+    });
+    const batchSize = 25;
+    for (let i = 0; i < watchIds.length; i += batchSize) {
+      await Promise.all(
+        watchIds.slice(i, i + batchSize).map((watchId) =>
+          ctx.scheduler.runAfter(0, api.check.checkWatch, { watchId }),
+        ),
+      );
     }
-    return { dispatched: n };
+    return { dispatched: watchIds.length };
   },
 });
 

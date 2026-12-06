@@ -24,7 +24,7 @@ export default function App() {
   const setup = useQuery(api.watches.getSetupStatus) as
     | { inboxConfigured: boolean }
     | undefined;
-  const recentAlerts = useQuery(api.watches.getAlerts, {}) as
+  const recentAlerts = useQuery(api.watches.getRecentAlerts) as
     | Alert[]
     | undefined;
 
@@ -218,7 +218,7 @@ export default function App() {
                 </div>
               ) : (
                 <ul className="space-y-2">
-                  {recentAlerts.slice(0, 8).map((a) => (
+                  {recentAlerts.map((a) => (
                     <li key={String(a._id)} className="fp-card px-3 py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-semibold text-stone-200">

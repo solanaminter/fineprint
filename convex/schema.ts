@@ -20,7 +20,7 @@ export default defineSchema({
     ),
     lastError: v.optional(v.string()),
     createdAt: v.number(),
-  }),
+  }).index("by_status", ["status"]),
 
   // Immutable scrape snapshots per watch; change detection compares hashes.
   snapshots: defineTable({
